@@ -1,0 +1,43 @@
+name: Refresh profile workbench
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'profile/**'
+      - '.github/workflows/profile-refresh.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-workbench
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - name: Install renderer
+        run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Render current public repositories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 profile/refresh.py
+      - name: Publish changes
+        run: |
+          git add README.md assets/cairo-board.png
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh public repository workbench'
+          git push origin HEAD:main
