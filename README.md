@@ -19,6 +19,4 @@ I’m a computer engineering student in Cairo. I’m learning C++ and digital lo
 
 **Languages across my public projects** · HTML (4) · CSS (3) · Python (1)
 
-This list refreshes four times a day and shows up to six recently created public repositories. Forks and archived projects are excluded.
-
 [All repositories](https://github.com/Zeyad20080?tab=repositories) · [Paradise school website](https://zeyad20080.github.io/paradise/) · [GitHub activity](https://github.com/Zeyad20080?tab=overview)
