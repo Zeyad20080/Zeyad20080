@@ -1,7 +1,6 @@
 """Render the GitHub profile from the account's public repository catalog."""
 
 import argparse
-from collections import Counter
 from html import escape
 import json
 import os
@@ -13,11 +12,18 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OWNER = "Zeyad20080"
-INK = "#eef1d8"
-SOFT = "#a8c1b5"
-GOLD = "#ffcb78"
-MINT = "#7af4bd"
-BOARD = "#0e2528"
+INK = "#d8e0e6"
+DIM = "#7d8b96"
+GREEN = "#6ee7a0"
+BLUE = "#7cc4ff"
+SCREEN = "#0d1117"
+
+# Projects shown on the profile, in this order. One that stops being public is hidden.
+FEATURED = {
+    "PYTHON": "Python exercises and course assignments",
+    "task-tracker-": "Task tracker web page",
+    "paradise": "Website I built in 2021 for Paradise Language School",
+}
 
 
 def public_repositories():
@@ -38,13 +44,12 @@ def public_repositories():
     raise RuntimeError("Repository pagination exceeded the expected page limit")
 
 
-def catalog(rows):
-    repos = [
-        repo for repo in rows
-        if not (repo.get("private") or repo.get("fork") or repo.get("archived"))
-        and repo["name"].casefold() != OWNER.casefold()
-    ]
-    return sorted(repos, key=lambda repo: repo["created_at"], reverse=True)
+def featured(rows):
+    public = {
+        repo["name"]: repo for repo in rows
+        if not (repo.get("private") or repo.get("archived"))
+    }
+    return [public[name] for name in FEATURED if name in public]
 
 
 def font(size, bold=False):
@@ -54,52 +59,40 @@ def font(size, bold=False):
     return ImageFont.truetype(str(ubuntu if ubuntu.exists() else local), size)
 
 
-def panel(repos, languages, output):
-    image = Image.new("RGB", (900, 420), "#0a171a")
+def terminal(repos, output):
+    image = Image.new("RGB", (900, 440), SCREEN)
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((5, 5, 894, 414), 22, fill=BOARD, outline="#365957", width=2)
-    for x in range(25, 899, 24):
-        for y in range(25, 411, 24):
-            draw.point((x, y), fill="#356062")
+    draw.rounded_rectangle((1, 1, 898, 438), 14, outline="#30363d", width=2)
+    draw.line((2, 44, 897, 44), fill="#30363d", width=2)
+    for x, color in ((26, "#ff5f57"), (50, "#febc2e"), (74, "#28c840")):
+        draw.ellipse((x-7, 16, x+7, 30), fill=color)
 
-    def text(x, y, value, size, fill=INK, bold=False):
-        draw.text((x, y), value, fill=fill, font=font(size, bold), anchor="lt")
+    def text(x, y, value, fill=INK, size=19, bold=False):
+        draw.text((x, y), value, fill=fill, font=font(size, bold), anchor="ls")
+        return x + draw.textlength(value, font=font(size, bold))
 
-    def trace(points, color):
-        draw.line(points, fill=color, width=2, joint="curve")
-        for x, y in (points[0], points[-1]):
-            draw.ellipse((x-4, y-4, x+4, y+4), fill=BOARD, outline=color, width=2)
+    def command(y, value):
+        x = text(32, y, "zeyad@cairo", GREEN, bold=True)
+        x = text(x, y, ":~$ ", DIM)
+        return text(x, y, value)
 
-    for points in (
-        [(565, 65), (598, 65), (616, 47), (856, 47)],
-        [(558, 267), (610, 267), (626, 283), (854, 283)],
-        [(51, 271), (85, 271), (96, 282), (305, 282)],
-        [(490, 280), (522, 280), (538, 264)],
+    text(392, 29, "zeyad — bash", DIM, 14)
+    command(84, "g++ zeyad.cpp -o zeyad && ./zeyad")
+    text(32, 142, "Zeyad Osama", size=40, bold=True)
+    for y, label, value in (
+        (184, "role", "Computer engineering student"),
+        (214, "city", "Cairo, Egypt"),
+        (244, "learning", "C++ and digital logic"),
+        (274, "also", "Python and web development"),
     ):
-        trace(points, "#41766c")
-    draw.rounded_rectangle((603, 71, 860, 256), 13, fill="#142f32", outline="#537c69", width=2)
-    draw.ellipse((737, 91, 809, 163), fill="#db9e64")
-    draw.polygon([(624, 223), (680, 142), (729, 218)], fill="#537867")
-    draw.polygon([(668, 223), (735, 123), (803, 222)], fill="#9abb92")
-    draw.polygon([(737, 123), (803, 222), (758, 222)], fill="#658e79")
-    draw.polygon([(774, 223), (811, 163), (843, 223)], fill="#6e9580")
-    draw.line((618, 223, 846, 223), fill=GOLD, width=2)
-    for x, end in [(638, 665), (687, 731), (744, 765), (791, 829)]:
-        draw.line((x, 234, end, 234), fill="#4e887f", width=2)
-
-    text(44, 39, "CAIRO  /  ENGINEERING WORKBENCH", 17, MINT, True)
-    text(41, 83, "ZEYAD", 66, INK, True)
-    text(41, 148, "OSAMA", 66, INK, True)
-    text(46, 232, "C++  /  DIGITAL LOGIC  /  PYTHON", 17, SOFT)
-    for x, label, value, color in (
-        (44, "PUBLIC PROJECTS", str(len(repos)).zfill(2), MINT),
-        (320, "REPO LANGUAGES", str(len(languages)).zfill(2), MINT),
-        (596, "NEWEST PROJECT", repos[0]["name"] if repos else "—", GOLD),
-    ):
-        draw.rounded_rectangle((x, 306, x+259, 382), 9, fill="#173436", outline="#476964", width=1)
-        text(x+15, 320, label, 13, SOFT, True)
-        shown = value if len(value) <= 21 else value[:20] + "…"
-        text(x+15, 344, shown, 24 if len(shown) <= 15 else 17, color, True)
+        text(32, y, label, BLUE)
+        text(172, y, value)
+    command(326, "ls projects/")
+    x = 32
+    for repo in repos:
+        x = text(x, 356, repo["name"] + "/", BLUE, bold=True) + 34
+    x = command(404, "")
+    draw.rectangle((x, 387, x+11, 408), fill=INK)
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, optimize=True)
 
@@ -112,24 +105,17 @@ def plain(value):
 
 
 def render(rows, root):
-    repos = catalog(rows)
-    languages = Counter(repo["language"] for repo in repos if repo.get("language"))
-    panel(repos, languages, root / "assets" / "cairo-board.png")
-    newest = ["| Repository | Language | Description |", "| :-- | :-- | :-- |"]
-    for repo in repos[:6]:
+    repos = featured(rows)
+    terminal(repos, root / "assets" / "terminal.png")
+    table = ["| Project | Language | What it is |", "| :-- | :-- | :-- |"]
+    for repo in repos:
         name = repo["name"]
         url = f"https://github.com/{OWNER}/{quote(name, safe='')}"
-        linked = f'<a href="{url}">{plain(name)}</a>'
         language = plain(repo.get("language") or "—")
-        description = plain(repo.get("description") or "—")
-        newest.append(f"| {linked} | {language} | {description} |")
-    projects = "\n".join(newest) if repos else "No public projects yet."
-    language_mix = " · ".join(
-        f"{plain(lang)} ({count})"
-        for lang, count in sorted(languages.items(), key=lambda pair: (-pair[1], pair[0]))[:6]
-    ) or "No primary languages reported yet."
+        table.append(f'| <a href="{url}">{plain(name)}</a> | {language} | {plain(FEATURED[name])} |')
+    projects = "\n".join(table) if repos else "No public projects yet."
     template = (ROOT / "profile" / "README.template.md").read_text(encoding="utf-8")
-    readme = template.replace("{{LANGUAGES}}", language_mix).replace("{{PROJECTS}}", projects)
+    readme = template.replace("{{PROJECTS}}", projects)
     (root / "README.md").write_text(readme, encoding="utf-8")
 
 
