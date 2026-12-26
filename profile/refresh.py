@@ -13,21 +13,21 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 OWNER = "Zeyad20080"
 INK = "#d8e0e6"
-DIM = "#7d8b96"
 GREEN = "#6ee7a0"
 BLUE = "#7cc4ff"
 SCREEN = "#0d1117"
 
-# Projects shown on the profile, in this order. One that stops being public is hidden.
+# Projects shown on the profile, in this order. Descriptions are Markdown.
+# One that stops being public is hidden.
 FEATURED = {
-    "PYTHON": "Python exercises and course assignments",
-    "task-tracker-": "Task tracker web page",
-    "paradise": "Website I built in 2021 for Paradise Language School",
+    "PYTHON": "Python exercises and course assignments.",
+    "task-tracker-": "Task tracker web page.",
+    "paradise": "[Website](https://zeyad20080.github.io/paradise/) I made for my school in 2021.",
 }
 
 # Private projects, listed first by name only because a link would show visitors a 404.
 UNLINKED = {
-    "GridRunner": ("C++", "Grid-based board game, built as a team project (private repo)"),
+    "GridRunner": "C++ board game, made with a team. The repo is private.",
 }
 
 
@@ -65,39 +65,26 @@ def font(size, bold=False):
 
 
 def terminal(repos, output):
-    image = Image.new("RGB", (900, 440), SCREEN)
+    # Drawn at twice the display size so it stays sharp on high-density screens.
+    image = Image.new("RGB", (1800, 400), SCREEN)
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((1, 1, 898, 438), 14, outline="#30363d", width=2)
-    draw.line((2, 44, 897, 44), fill="#30363d", width=2)
-    for x, color in ((26, "#ff5f57"), (50, "#febc2e"), (74, "#28c840")):
-        draw.ellipse((x-7, 16, x+7, 30), fill=color)
 
-    def text(x, y, value, fill=INK, size=19, bold=False):
-        draw.text((x, y), value, fill=fill, font=font(size, bold), anchor="ls")
-        return x + draw.textlength(value, font=font(size, bold))
+    def text(x, y, value, fill=INK, bold=False):
+        draw.text((x, y), value, fill=fill, font=font(38, bold), anchor="ls")
+        return x + draw.textlength(value, font=font(38, bold))
 
     def command(y, value):
-        x = text(32, y, "zeyad@cairo", GREEN, bold=True)
-        x = text(x, y, ":~$ ", DIM)
-        return text(x, y, value)
+        x = text(56, y, "zeyad@cairo", GREEN, bold=True)
+        return text(x, y, ":~$ " + value)
 
-    text(392, 29, "zeyad — bash", DIM, 14)
-    command(84, "g++ zeyad.cpp -o zeyad && ./zeyad")
-    text(32, 142, "Zeyad Osama", size=40, bold=True)
-    for y, label, value in (
-        (184, "role", "Computer engineering student"),
-        (214, "city", "Cairo, Egypt"),
-        (244, "learning", "C++ and digital logic"),
-        (274, "also", "Python and web development"),
-    ):
-        text(32, y, label, BLUE)
-        text(172, y, value)
-    command(326, "ls projects/")
-    x = 32
+    command(92, "whoami")
+    text(56, 150, "Zeyad Osama, computer engineering student")
+    command(208, "ls projects")
+    x = 56
     for name in [*UNLINKED, *(repo["name"] for repo in repos)]:
-        x = text(x, 356, name + "/", BLUE, bold=True) + 34
-    x = command(404, "")
-    draw.rectangle((x, 387, x+11, 408), fill=INK)
+        x = text(x, 266, name, BLUE, bold=True) + 46
+    x = command(324, "")
+    draw.rectangle((x, 291, x+22, 333), fill=INK)
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, optimize=True)
 
@@ -112,15 +99,12 @@ def plain(value):
 def render(rows, root):
     repos = featured(rows)
     terminal(repos, root / "assets" / "terminal.png")
-    table = ["| Project | Language | What it is |", "| :-- | :-- | :-- |"]
-    for name, (language, summary) in UNLINKED.items():
-        table.append(f"| {plain(name)} | {plain(language)} | {plain(summary)} |")
+    lines = [f"- **{plain(name)}**: {summary}" for name, summary in UNLINKED.items()]
     for repo in repos:
         name = repo["name"]
         url = f"https://github.com/{OWNER}/{quote(name, safe='')}"
-        language = plain(repo.get("language") or "—")
-        table.append(f'| <a href="{url}">{plain(name)}</a> | {language} | {plain(FEATURED[name])} |')
-    projects = "\n".join(table) if repos or UNLINKED else "No public projects yet."
+        lines.append(f"- [**{plain(name)}**]({url}): {FEATURED[name]}")
+    projects = "\n".join(lines) if lines else "No public projects yet."
     template = (ROOT / "profile" / "README.template.md").read_text(encoding="utf-8")
     readme = template.replace("{{PROJECTS}}", projects)
     (root / "README.md").write_text(readme, encoding="utf-8")
