@@ -10,6 +10,7 @@ I study computer engineering in Cairo. Right now I’m working on C++ and digita
 
 | Project | Language | What it is |
 | :-- | :-- | :-- |
+| GridRunner | C++ | Grid-based board game, built as a team project (private repo) |
 | <a href="https://github.com/Zeyad20080/PYTHON">PYTHON</a> | Python | Python exercises and course assignments |
 | <a href="https://github.com/Zeyad20080/task-tracker-">task-tracker-</a> | HTML | Task tracker web page |
 | <a href="https://github.com/Zeyad20080/paradise">paradise</a> | HTML | Website I built in 2021 for Paradise Language School |

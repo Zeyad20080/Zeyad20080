@@ -25,6 +25,11 @@ FEATURED = {
     "paradise": "Website I built in 2021 for Paradise Language School",
 }
 
+# Private projects, listed first by name only because a link would show visitors a 404.
+UNLINKED = {
+    "GridRunner": ("C++", "Grid-based board game, built as a team project (private repo)"),
+}
+
 
 def public_repositories():
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "zeyad-profile"}
@@ -89,8 +94,8 @@ def terminal(repos, output):
         text(172, y, value)
     command(326, "ls projects/")
     x = 32
-    for repo in repos:
-        x = text(x, 356, repo["name"] + "/", BLUE, bold=True) + 34
+    for name in [*UNLINKED, *(repo["name"] for repo in repos)]:
+        x = text(x, 356, name + "/", BLUE, bold=True) + 34
     x = command(404, "")
     draw.rectangle((x, 387, x+11, 408), fill=INK)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -108,12 +113,14 @@ def render(rows, root):
     repos = featured(rows)
     terminal(repos, root / "assets" / "terminal.png")
     table = ["| Project | Language | What it is |", "| :-- | :-- | :-- |"]
+    for name, (language, summary) in UNLINKED.items():
+        table.append(f"| {plain(name)} | {plain(language)} | {plain(summary)} |")
     for repo in repos:
         name = repo["name"]
         url = f"https://github.com/{OWNER}/{quote(name, safe='')}"
         language = plain(repo.get("language") or "—")
         table.append(f'| <a href="{url}">{plain(name)}</a> | {language} | {plain(FEATURED[name])} |')
-    projects = "\n".join(table) if repos else "No public projects yet."
+    projects = "\n".join(table) if repos or UNLINKED else "No public projects yet."
     template = (ROOT / "profile" / "README.template.md").read_text(encoding="utf-8")
     readme = template.replace("{{PROJECTS}}", projects)
     (root / "README.md").write_text(readme, encoding="utf-8")
